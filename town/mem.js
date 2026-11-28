@@ -174,7 +174,8 @@ function tower(g, stars, L, name, alt, bright, dimShare) {
   for (let r = 1; r <= floors; r++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(R + .03, R + .03, .04, 32), mat(P.trimD)); b.position.y = H0 + (r - 1) * FH - .02; g.add(b); }
   stars.forEach((s, i) => {
     const r = Math.floor(i / per), c = i % per, a = (c - (per - 1) / 2) * .48 + (r % 2 ? .24 : 0);
-    const w = memWindow(s, L); w.position.set(Math.sin(a) * (R + .005), H0 + r * FH + .08, Math.cos(a) * (R + .005)); w.rotation.y = a; g.add(w);
+    const wy = H0 + r * FH + .08, wr = R + .03 * (1 - (wy + .21) / H) + .008;   // tower tapers: follow the wall so low windows are not buried
+    const w = memWindow(s, L); w.position.set(Math.sin(a) * wr, wy, Math.cos(a) * wr); w.rotation.y = a; g.add(w);
   });
   const door = box(.36, .62, .05, L.sh, .01); door.position.set(0, .31, R + .01); g.add(door);
   const sg = sign(name, .7); sg.position.set(0, .78, R + .03); g.add(sg);

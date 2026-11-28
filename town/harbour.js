@@ -58,11 +58,11 @@ export const crate = barrel, buoy = barrel;
 const ARCH = new THREE.ShapeGeometry(archShape(.26, .4), 10);
 function santoWindow(s, blue) {
   const w = new THREE.Group(), lit = glowOf(s) > .28 || s.kind === 'pinned';
-  const gl = new THREE.Mesh(ARCH, winMat(s)); gl.position.set(0, .02, -.02); gl.userData.noLine = true; w.add(gl);
-  const back = new THREE.Mesh(ARCH, mat('#d8d2c6')); back.scale.set(1.35, 1.18, 1); back.position.set(0, -.02, -.025); back.userData.noLine = true; w.add(back);   // 窗洞的深色内壁，看起来窗是凹进墙里的
+  const gl = new THREE.Mesh(ARCH, winMat(s)); gl.position.set(0, .02, .012);   // glass sits just in front of the wall so it shows and can be tapped gl.userData.noLine = true; w.add(gl);
+  const back = new THREE.Mesh(ARCH, mat('#d8d2c6')); back.scale.set(1.35, 1.18, 1); back.position.set(0, -.02, .006); back.userData.noLine = true; w.add(back);   // 窗洞的深色内壁，看起来窗是凹进墙里的
   const rev = new THREE.Mesh(new THREE.ExtrudeGeometry((() => { const o = archShape(.4, .54); o.holes.push(new THREE.Path(archShape(.27, .41).getPoints(12).map((p) => new THREE.Vector2(p.x, p.y + .065)))); return o; })(), { depth: .08, bevelEnabled: true, bevelThickness: .015, bevelSize: .015, bevelSegments: 2, curveSegments: 10 }), mat(P.white));
   rev.position.set(0, -.045, -.03); rev.userData.lineW = .003; w.add(rev);   // 厚窗套
-  const mull = box(.014, .4, .01, blue); mull.position.set(0, .2, -.01); mull.userData.noLine = true; w.add(mull);
+  const mull = box(.014, .4, .01, blue); mull.position.set(0, .2, .018); mull.userData.noLine = true; w.add(mull);
   const sill = box(.42, .035, .12, s.kind === 'pinned' ? '#d4ad52' : P.white); sill.position.set(0, -.06, .04); sill.userData.lineW = .003; w.add(sill);
   if (lit) {
     for (const sx of [-1, 1]) { const sh = box(.15, .42, .02, blue); sh.position.set(sx * (.21 + .06), .19, .06); sh.rotation.y = sx * -1.05; sh.userData.lineW = .003; w.add(sh);
