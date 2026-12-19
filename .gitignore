@@ -15,3 +15,4 @@ relay/stt-sense/venv/
 relay/stt-sense/sherpa-onnx-sense-voice-*/
 relay/stt-sense/stt.log
 relay/stt-sense/stt.pid
+relay/usage-plan/node_modules/

@@ -15,6 +15,7 @@
 | `app.py` | 原作者的后台：存聊天、两头 SSE 推送、上传、锁屏通知。改了三处，标着 `[Nyx]` |
 | `nyx_extras.py` | Nyx 多出来的房间：阁楼、一起听、小螃蟹、额度 |
 | `statusline-usage.sh` | Claude Code 状态栏脚本，把五小时 / 一周额度存下来给 `/app/usage` |
+| `usage-plan/` | 实验性：问 `/usage` 拿分模型的周额度，给仪表多一行（见下面「分模型的周额度」） |
 | `DEPLOY.md` | 原作者的部署说明（nginx 版）。我们的一行安装脚本做好以前，照它装 |
 
 ## 要设的环境变量
@@ -35,3 +36,44 @@
 ```json
 "statusLine": { "type": "command", "command": "/path/to/nyx/relay/statusline-usage.sh" }
 ```
+
+### 分模型的周额度（实验性）
+
+有的套餐除了一周总额，还给某个模型单独一份周额度。状态栏的 JSON 里没有这一项，`usage-plan/read-usage.mjs` 用 Agent SDK 问一下 `/usage`，把额度那几行存进 `~/.claude/usage/plan.json`，仪表就会在「这一周」前面多出一行「这一周 <模型>」。不装也没关系，文件不在时仪表跟以前一样。
+
+> 通过 Agent SDK 拿 `/usage` 还是实验性的，SDK 升级后可能拿不到；拿不到时脚本不动旧文件，超过半小时没更新的那行只显示时间、不显示百分比。
+
+| 变量 | 默认 | |
+|---|---|---|
+| `RELAY_PLAN_FILE` | `~/.claude/usage/plan.json` | 脚本写、后台读的地方（脚本也可以把路径当第一个参数） |
+
+```bash
+cd /path/to/nyx/relay/usage-plan && npm install
+node read-usage.mjs          # 先手动跑一次，看 ~/.claude/usage/plan.json 有没有出来
+```
+
+要在已经登录 Claude Code 的那台机器上跑。每十分钟跑一次，cron：
+
+```
+*/10 * * * * cd /path/to/nyx/relay/usage-plan && /usr/bin/env node read-usage.mjs >> /tmp/usage-plan.log 2>&1
+```
+
+macOS 用 launchd，存成 `~/Library/LaunchAgents/nyx.usage-plan.plist`，再 `launchctl load ~/Library/LaunchAgents/nyx.usage-plan.plist`：
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>nyx.usage-plan</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/local/bin/node</string>
+    <string>/path/to/nyx/relay/usage-plan/read-usage.mjs</string>
+  </array>
+  <key>WorkingDirectory</key><string>/path/to/nyx/relay/usage-plan</string>
+  <key>StartInterval</key><integer>600</integer>
+  <key>RunAtLoad</key><true/>
+  <key>StandardErrorPath</key><string>/tmp/usage-plan.log</string>
+</dict></plist>
+```
+
+`node` 的路径用 `which node` 看一下填进去（Homebrew 在 Apple 芯片上是 `/opt/homebrew/bin/node`）。

@@ -1,0 +1,11 @@
+{
+  "name": "nyx-usage-plan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Experimental: saves Claude Code /usage limit rows to plan.json for the relay meter",
+  "type": "module",
+  "scripts": { "start": "node read-usage.mjs" },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": ">=0.3.273"
+  }
+}

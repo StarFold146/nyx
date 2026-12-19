@@ -65,6 +65,39 @@ CLAWD_PERSONA = os.environ.get("RELAY_CLAWD_PERSONA", (
 
 # --- Usage: where a Claude Code status-line script drops its JSON (see relay/README.md) ---
 USAGE_FILE = Path(os.environ.get("RELAY_USAGE_FILE", str(Path.home() / ".claude" / "usage" / "latest.json")))
+# Optional per-model weekly limits (e.g. a separate weekly cap for one model), written by relay/usage-plan/read-usage.mjs.
+# Missing or unreadable file: the meter stays exactly as before.
+PLAN_FILE = Path(os.environ.get("RELAY_PLAN_FILE", str(Path.home() / ".claude" / "usage" / "plan.json")))
+PLAN_STALE_S = 1800
+
+
+def add_scoped_limits(m, plan_file=None):
+    """Insert plan.json's weekly_scoped rows as seven_day_<model> limits, just before seven_day (the weekly total stays
+    last: the floating ball draws the last limit as its outer ring). Rows older than PLAN_STALE_S keep used=None."""
+    try:
+        plan = json.loads(Path(plan_file or PLAN_FILE).read_text(encoding="utf-8"))
+        fetched = datetime.fromisoformat(str(plan.get("fetched_at")).replace("Z", "+00:00")).timestamp()
+    except (OSError, ValueError, TypeError, AttributeError):
+        return m
+    stale = time.time() - fetched > PLAN_STALE_S
+    extra = []
+    for l in plan.get("limits") or []:
+        if not isinstance(l, dict) or l.get("kind") != "weekly_scoped" or not l.get("model"):
+            continue
+        try:
+            reset = datetime.fromisoformat(str(l.get("resets_at")).replace("Z", "+00:00")).timestamp()
+        except (ValueError, TypeError):
+            reset = None
+        name = str(l["model"])
+        extra.append({"key": "seven_day_" + name.lower().replace(" ", "_"), "label": "week " + name,
+                      "used": None if stale else l.get("used"), "resets_at": reset,
+                      "severity": l.get("severity"), "stale": stale, "fetched_at": fetched})
+    if extra:
+        ls = [x for x in (m.get("limits") or []) if not str(x.get("key", "")).startswith("seven_day_")]
+        i = next((n for n, x in enumerate(ls) if x.get("key") == "seven_day"), len(ls))
+        m["limits"] = ls[:i] + extra + ls[i:]
+    return m
+
 
 # --- Model: the companion's model, picked from the floating ball ---
 # --- Heart: the companion's folder (persona + memory/) and this code, shown read-only ---
@@ -448,6 +481,8 @@ def register(app, g):
             raise HTTPException(status_code=503, detail="nothing reported yet")
         if m.get("model_applies") == "live":
             m = await asyncio.to_thread(window_meter, m)
+        if m.get("backend") == "claude":
+            m = await asyncio.to_thread(add_scoped_limits, m)
         try:
             m["chosen"] = model_file.read_text(encoding="utf-8").strip() or None
         except Exception:
